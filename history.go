@@ -98,16 +98,19 @@ func (m *model) applyHistory() {
 		})
 	} else {
 		terms := strings.Fields(fold(m.filter.Value()))
-	next:
-		for i, s := range m.h.all {
-			hay := s.haystack()
-			for _, t := range terms {
-				if !strings.Contains(hay, t) {
-					continue next
+		score := map[int]int{}
+		for i := range m.h.all {
+			if len(terms) > 0 {
+				sc := fuzzyScore(terms, m.h.all[i].fields())
+				if sc == 0 {
+					continue
 				}
+				score[i] = sc
 			}
 			m.h.idx = append(m.h.idx, i)
 		}
+		// Best match first; the list is already newest first, which breaks ties.
+		sort.SliceStable(m.h.idx, func(a, b int) bool { return score[m.h.idx[a]] > score[m.h.idx[b]] })
 	}
 	if m.h.cursor >= len(m.h.idx) {
 		m.h.cursor = len(m.h.idx) - 1

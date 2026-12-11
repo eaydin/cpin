@@ -73,6 +73,7 @@ type model struct {
 	h         histState
 	editNew   *Session // set while pinning a session from history
 	startCmd  tea.Cmd
+	sessByID  map[string]*Session
 }
 
 func newModel(db *sql.DB, initial string) (*model, error) {
@@ -127,23 +128,24 @@ func recency(p Pin) time.Time {
 func (m *model) apply() {
 	terms := strings.Fields(fold(m.filter.Value()))
 	m.view = m.view[:0]
+	score := map[int]int{}
 	for i, p := range m.all {
 		if m.kindFilter == 1 && p.Kind != "session" || m.kindFilter == 2 && p.Kind != "agent" {
 			continue
 		}
-		hay := fold(strings.Join([]string{p.Name, p.Desc, p.Tags, p.Cwd, p.Kind}, " "))
-		ok := true
-		for _, t := range terms {
-			if !strings.Contains(hay, t) {
-				ok = false
-				break
+		if len(terms) > 0 {
+			s := fuzzyScore(terms, m.pinFields(p))
+			if s == 0 {
+				continue
 			}
+			score[i] = s
 		}
-		if ok {
-			m.view = append(m.view, i)
-		}
+		m.view = append(m.view, i)
 	}
 	sort.SliceStable(m.view, func(a, b int) bool {
+		if sa, sb := score[m.view[a]], score[m.view[b]]; sa != sb {
+			return sa > sb // best match first while searching
+		}
 		pa, pb := m.all[m.view[a]], m.all[m.view[b]]
 		switch m.sortBy {
 		case 1:
@@ -163,6 +165,16 @@ func (m *model) apply() {
 	}
 }
 
+// pinFields are what the pin search looks at. For a pinned session it includes
+// the conversation's titles and first and last messages from the history cache.
+func (m *model) pinFields(p Pin) []field {
+	f := []field{{fold(p.Name), 3}, {fold(p.Desc), 2}, {fold(p.Tags), 2}, {fold(p.Cwd), 1}, {p.Kind, 1}}
+	if s, ok := m.sessByID[p.Ref]; ok && p.Kind == "session" {
+		f = append(f, s.fields()[:4]...)
+	}
+	return f
+}
+
 func (m *model) current() *Pin {
 	if len(m.view) == 0 {
 		return nil
@@ -172,7 +184,13 @@ func (m *model) current() *Pin {
 
 func (m *model) setStatus(s string, isErr bool) { m.status, m.statusErr = s, isErr }
 
-func (m *model) Init() tea.Cmd { return tea.Batch(textinput.Blink, m.startCmd) }
+func (m *model) Init() tea.Cmd {
+	cmds := []tea.Cmd{textinput.Blink, m.startCmd}
+	if !m.h.loaded && !m.h.loading {
+		cmds = append(cmds, m.loadSessionsCmd()) // titles and messages for the pin search
+	}
+	return tea.Batch(cmds...)
+}
 
 func (m *model) listHeight() int {
 	h := m.height - 9 // title, header, separator, 4 detail lines, status, help
@@ -203,7 +221,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setStatus("cannot read sessions: "+msg.err.Error(), true)
 		}
 		m.h.all = msg.list
+		m.sessByID = make(map[string]*Session, len(msg.list))
+		for i := range m.h.all {
+			m.sessByID[m.h.all[i].ID] = &m.h.all[i]
+		}
 		m.applyHistory()
+		m.apply()
 		return m, nil
 	case deepDoneMsg:
 		m.h.searching = false

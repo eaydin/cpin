@@ -20,6 +20,7 @@ type Session struct {
 	CustomTitle, AITitle, FirstPrompt, LastPrompt string
 	ModTime                                       time.Time
 	Size                                          int64
+	folded                                        []field // search fields, built on first use
 }
 
 func (s Session) Title() string {
@@ -34,8 +35,13 @@ func (s Session) Title() string {
 	return "(untitled)"
 }
 
-func (s Session) haystack() string {
-	return fold(strings.Join([]string{s.CustomTitle, s.AITitle, s.FirstPrompt, s.LastPrompt, s.Cwd, s.ID}, " "))
+// fields are what the history search looks at, folded once and cached.
+func (s *Session) fields() []field {
+	if s.folded == nil {
+		s.folded = []field{{fold(s.CustomTitle), 3}, {fold(s.AITitle), 3}, {fold(s.FirstPrompt), 1}, {fold(s.LastPrompt), 1},
+			{fold(s.Cwd), 1}, {s.ID, 1}}
+	}
+	return s.folded
 }
 
 type cacheRow struct {

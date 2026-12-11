@@ -71,7 +71,7 @@ matches. Press `^a` to pin the one you found, or enter to just open it.
 
 | Pins | |
 |---|---|
-| type | filter by name, description, tags, folder |
+| type | fuzzy filter: name, description, tags, folder, and for sessions the conversation title, first and last message |
 | ↑↓ · ^p/^n · ^k/^j · PgUp/PgDn | move |
 | enter | open |
 | tab | all → sessions → agents |
@@ -84,15 +84,24 @@ matches. Press `^a` to pin the one you found, or enter to just open it.
 
 | History | |
 |---|---|
-| type | filter titles, folders, first and last messages |
+| type | fuzzy filter: titles, folders, first and last messages |
 | ^f | search inside conversations for every word you typed |
 | ^a | pin the selected session |
 | enter | open it without pinning |
 | ^y | copy the launch command |
 | ^r / esc | back to pins (esc clears the search first) |
 
-Search ignores case and accents in any language: `ubersicht` finds
-"Übersicht", `istanbul` finds "İstanbul".
+Typing searches fuzzily and puts the best match first:
+
+- **typos are forgiven**: `migraton` finds "migration", `bcpe` finds "BPCE"
+- **letters in order** match in names, titles and tags: `stmig` finds "stripe migration"
+- **case and accents are ignored** in any language: `ubersicht` finds "Übersicht",
+  `istanbul` finds "İstanbul"
+- every word you type must match somewhere in the row
+
+A pinned session is also found by its conversation: its titles and its first
+and last message. `^f` in history is the exact search through whole
+conversations.
 
 ### Command line
 
