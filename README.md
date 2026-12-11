@@ -44,6 +44,11 @@ go install github.com/eaydin/cpin@latest
 cpin setup        # installs the /pin slash command into Claude Code
 ```
 
+`go install` puts the binary in `$(go env GOPATH)/bin` (usually `~/go/bin`), so
+that folder must be on your `PATH`. If `cpin version` shows an older version
+after updating, another `cpin` earlier on your `PATH` is being run instead:
+`which -a cpin` lists them all.
+
 Or download a binary for macOS, Linux or Windows from
 [Releases](https://github.com/eaydin/cpin/releases) and put it on your `PATH`.
 
