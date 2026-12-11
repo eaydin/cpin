@@ -32,6 +32,8 @@ func setup(t *testing.T) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Close before the temp dir is removed: Windows cannot delete an open file.
+	t.Cleanup(func() { db.Close() })
 	for _, p := range []Pin{
 		{Name: "q3-report", Kind: "session", Ref: "x1", Cwd: "/tmp", Desc: "Kundenübersicht for the İstanbul office", Tags: "report,finance"},
 		{Name: "api-logs", Kind: "session", Ref: "x2", Cwd: "/tmp", Desc: "API log review"},
