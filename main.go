@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime/debug"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -48,7 +49,11 @@ func main() {
 	case len(args) > 0 && args[0] == "add":
 		cmdAdd(db, args[1:])
 	case len(args) > 0 && (args[0] == "version" || args[0] == "--version"):
-		fmt.Println("cpin", version)
+		v := version
+		if bi, ok := debug.ReadBuildInfo(); ok && v == "dev" && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+			v = bi.Main.Version // set by go install
+		}
+		fmt.Println("cpin", v)
 	case len(args) > 0 && args[0] == "setup":
 		cmdSetup(len(args) > 1 && args[1] == "--force")
 	case len(args) > 0 && args[0] == "ls":
