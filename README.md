@@ -114,11 +114,42 @@ cpin add agent <name> <agent-name> [--desc ".."] [--tags ".."] [--cwd DIR]
 cpin ls                   print the pins
 cpin rm <name>            unpin
 cpin setup [--force]      install the /pin slash command
+cpin status [--format F]  "📌 <name>" if the session is pinned (for the status line)
 cpin version
 ```
 
 `cpin add session` with no `--id` pins the Claude Code session it runs in, which
 is what `/pin` uses.
+
+### Status line (optional)
+
+`cpin status` prints `📌 <pin name>` when the current session is pinned, and
+prints nothing otherwise. It reads the session ID from the JSON Claude Code
+sends to status line commands. It only reads the pin database, never creates
+it, and stays silent on errors, so a broken setup leaves your status line as
+it was.
+
+This is opt-in: nothing changes until you add it to your status line.
+
+If you have no status line yet, add this to `~/.claude/settings.json`:
+
+```json
+"statusLine": { "type": "command", "command": "cpin status" }
+```
+
+If you already have one, pass the same input through. For example, as a
+wrapper script:
+
+```sh
+#!/bin/sh
+input=$(cat)
+line=$(printf '%s' "$input" | your-current-statusline-command)
+pin=$(printf '%s' "$input" | cpin status --format ' · 📌 %s')
+printf '%s%s' "$line" "$pin"
+```
+
+`--format` sets the output, with `%s` replaced by the pin name. Use
+`--session ID` to check a session outside the status line.
 
 ## Sessions and agents
 

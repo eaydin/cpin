@@ -22,6 +22,7 @@ const usage = `cpin — pin list for Claude Code sessions and agents
   cpin ls                   print the pins
   cpin rm <name>            unpin (the session itself is kept)
   cpin setup [--force]      install the /pin slash command for Claude Code
+  cpin status [--format F]  "📌 <name>" if this session is pinned (optional, for the status line)
   cpin version
 
 Environment:
@@ -38,6 +39,10 @@ func die(format string, a ...any) {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "status" {
+		cmdStatus(os.Args[2:]) // read-only, runs before openDB so it never creates the DB
+		return
+	}
 	db, err := openDB()
 	if err != nil {
 		die("cannot open database: %v", err)
