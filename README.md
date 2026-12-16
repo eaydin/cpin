@@ -114,6 +114,7 @@ cpin add agent <name> <agent-name> [--desc ".."] [--tags ".."] [--cwd DIR]
 cpin ls                   print the pins
 cpin rm <name>            unpin
 cpin setup [--force]      install the /pin slash command
+cpin setup --statusline   show the pin in the status line (optional)
 cpin status [--format F]  "📌 <name>" if the session is pinned (for the status line)
 cpin version
 ```
@@ -129,16 +130,18 @@ sends to status line commands. It only reads the pin database, never creates
 it, and stays silent on errors, so a broken setup leaves your status line as
 it was.
 
-This is opt-in: nothing changes until you add it to your status line.
+This is opt-in: nothing changes until you turn it on with
 
-If you have no status line yet, add this to `~/.claude/settings.json`:
-
-```json
-"statusLine": { "type": "command", "command": "cpin status" }
+```sh
+cpin setup --statusline
 ```
 
-If you already have one, pass the same input through. For example, as a
-wrapper script:
+If you have no status line yet, this adds `cpin status` as your status line in
+`~/.claude/settings.json`, and saves the old file next to it as
+`settings.json.cpin-backup`. To turn it off, remove the `"statusLine"` entry.
+
+If you already have a status line, cpin does not change it. It prints a
+wrapper script that adds the pin to your current one instead:
 
 ```sh
 #!/bin/sh

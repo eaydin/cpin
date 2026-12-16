@@ -22,6 +22,7 @@ const usage = `cpin — pin list for Claude Code sessions and agents
   cpin ls                   print the pins
   cpin rm <name>            unpin (the session itself is kept)
   cpin setup [--force]      install the /pin slash command for Claude Code
+  cpin setup --statusline   show 📌 <name> in the status line (only if you have none yet)
   cpin status [--format F]  "📌 <name>" if this session is pinned (optional, for the status line)
   cpin version
 
@@ -60,7 +61,22 @@ func main() {
 		}
 		fmt.Println("cpin", v)
 	case len(args) > 0 && args[0] == "setup":
-		cmdSetup(len(args) > 1 && args[1] == "--force")
+		force, statusLine := false, false
+		for _, a := range args[1:] {
+			switch a {
+			case "--force":
+				force = true
+			case "--statusline":
+				statusLine = true
+			default:
+				die("usage: cpin setup [--force] | cpin setup --statusline")
+			}
+		}
+		if statusLine {
+			cmdSetupStatusLine()
+		} else {
+			cmdSetup(force)
+		}
 	case len(args) > 0 && args[0] == "ls":
 		cmdLs(db)
 	case len(args) > 0 && args[0] == "rm":
